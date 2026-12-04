@@ -13,7 +13,7 @@ def _model() -> TextEmbedding:
 
 
 def embed_documents(texts: list[str]) -> list[list[float]]:
-    return [vector.tolist() for vector in _model().passage_embed(texts)]
+    return [vector.tolist() for vector in _model().passage_embed(texts, batch_size=settings.embedding_batch_size)]
 
 
 def embed_question(question: str) -> list[float]:

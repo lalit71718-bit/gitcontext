@@ -25,8 +25,11 @@ class Settings:
     service_key: str = os.getenv("AI_SERVICE_KEY", "")
     repos_root: str = os.getenv("REPOS_ROOT", "")
     qdrant_url: str = os.getenv("QDRANT_URL", "")
+    qdrant_api_key: str = os.getenv("QDRANT_API_KEY", "")
     qdrant_path: str = os.getenv("QDRANT_PATH", str(BASE_DIR / "data" / "qdrant"))
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")
+    # Smaller batches use less memory while indexing, but are a little slower
+    embedding_batch_size: int = int(os.getenv("EMBEDDING_BATCH_SIZE", "32"))
     llm_provider: str = os.getenv("LLM_PROVIDER", "gemini").lower()
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")

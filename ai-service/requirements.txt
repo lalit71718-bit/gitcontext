@@ -1,8 +1,9 @@
-anthropic
-fastapi
-uvicorn
-pydantic>=2
-qdrant-client>=1.10
-fastembed
-pytest
-httpx
+anthropic==2.16.0
+fastapi==0.165.0
+uvicorn==0.55.0
+pydantic==2.14.4
+qdrant-client==1.20.0
+fastembed==0.9.1
+onnxruntime==1.32.0
+pytest==9.2.0
+httpx==0.29.0

@@ -1,0 +1,78 @@
+# Render Blueprint: creates the backend, the AI service and the database.
+# Values marked "sync: false" are typed into the Render dashboard, never into this file.
+databases:
+  - name: gitcontext-db
+    plan: free
+    region: singapore
+
+services:
+  - type: web
+    name: gitcontext-backend
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: npm ci --omit=dev && npx prisma generate
+    # Database changes are applied on start, because free services have no pre-deploy step
+    startCommand: npx prisma migrate deploy && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: INDEXING_MODE
+        value: inline
+      - key: DATABASE_URL
+        fromDatabase:
+          name: gitcontext-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: AI_SERVICE_KEY
+        fromService:
+          type: web
+          name: gitcontext-ai
+          envVarKey: AI_SERVICE_KEY
+      - key: AI_SERVICE_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+
+  - type: web
+    name: gitcontext-ai
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: ai-service
+    # The embedding model is downloaded during the build, so a restart does not fetch it again
+    buildCommand: pip install -r requirements.txt && python -c "from app.step4_embeddings.embedder import embed_question; embed_question('warm up')"
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: EMBEDDING_BATCH_SIZE
+        value: "1"
+      - key: AI_SERVICE_KEY
+        generateValue: true
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false

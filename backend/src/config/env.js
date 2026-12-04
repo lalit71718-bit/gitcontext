@@ -31,7 +31,8 @@ if (!["queue", "inline"].includes(indexingMode)) {
   throw new Error(`INDEXING_MODE must be "queue" or "inline", got "${indexingMode}"`);
 }
 
-const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
+// A trailing slash would stop the browser address from matching in CORS
+const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
 
 export const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV || "development",

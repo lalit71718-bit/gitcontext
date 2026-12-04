@@ -9,6 +9,9 @@ import routes from "./routes/index.js";
 
 const app = express();
 
+// A host such as Render puts one proxy in front of the app. This gives the rate limit the visitor's real address.
+if (env.nodeEnv === "production") app.set("trust proxy", 1);
+
 app.use(helmet());
 app.use(cors({ origin: env.frontendUrl }));
 // GitHub webhooks are larger than normal requests, and their raw bytes are needed for the signature

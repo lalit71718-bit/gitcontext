@@ -16,7 +16,7 @@ lock = Lock()  # local Qdrant is not safe for simultaneous writes
 @lru_cache(maxsize=1)
 def _client() -> QdrantClient:
     if settings.qdrant_url:
-        return QdrantClient(url=settings.qdrant_url)
+        return QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None, timeout=60)
     return QdrantClient(path=settings.qdrant_path)  # local files, no Docker needed
 
 
@@ -44,6 +44,9 @@ def replace_repository(repo_id: str, chunks: list[Chunk], vectors: list[list[flo
             client.create_collection(
                 COLLECTION, vectors_config=models.VectorParams(size=len(vectors[0]), distance=models.Distance.COSINE)
             )
+            if settings.qdrant_url:
+                # Qdrant Cloud needs an index on fields that searches filter by
+                client.create_payload_index(COLLECTION, "repo_id", field_schema=models.PayloadSchemaType.KEYWORD)
         client.delete(COLLECTION, points_selector=models.FilterSelector(filter=_repo_filter(repo_id)))
         points = [
             models.PointStruct(id=str(uuid.uuid4()), vector=vector, payload={"repo_id": repo_id, **asdict(chunk)})
