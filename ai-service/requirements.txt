@@ -1,0 +1,8 @@
+anthropic
+fastapi
+uvicorn
+pydantic>=2
+qdrant-client>=1.10
+fastembed
+pytest
+httpx

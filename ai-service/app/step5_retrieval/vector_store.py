@@ -1,0 +1,63 @@
+"""Step 5a: store chunks and their vectors in Qdrant."""
+import uuid
+from dataclasses import asdict
+from functools import lru_cache
+from threading import Lock
+
+from qdrant_client import QdrantClient, models
+
+from app.config import settings
+from app.step3_chunking.code_chunker import Chunk
+
+COLLECTION = "code_chunks"
+lock = Lock()  # local Qdrant is not safe for simultaneous writes
+
+
+@lru_cache(maxsize=1)
+def _client() -> QdrantClient:
+    if settings.qdrant_url:
+        return QdrantClient(url=settings.qdrant_url)
+    return QdrantClient(path=settings.qdrant_path)  # local files, no Docker needed
+
+
+def close() -> None:
+    """Releases the local database. Scripts call this before they exit."""
+    if _client.cache_info().currsize:
+        _client().close()
+        _client.cache_clear()
+
+
+def _repo_filter(repo_id: str) -> models.Filter:
+    return models.Filter(must=[models.FieldCondition(key="repo_id", match=models.MatchValue(value=repo_id))])
+
+
+def delete_repository(repo_id: str) -> None:
+    with lock:
+        if _client().collection_exists(COLLECTION):
+            _client().delete(COLLECTION, points_selector=models.FilterSelector(filter=_repo_filter(repo_id)))
+
+
+def replace_repository(repo_id: str, chunks: list[Chunk], vectors: list[list[float]]) -> None:
+    with lock:
+        client = _client()
+        if not client.collection_exists(COLLECTION):
+            client.create_collection(
+                COLLECTION, vectors_config=models.VectorParams(size=len(vectors[0]), distance=models.Distance.COSINE)
+            )
+        client.delete(COLLECTION, points_selector=models.FilterSelector(filter=_repo_filter(repo_id)))
+        points = [
+            models.PointStruct(id=str(uuid.uuid4()), vector=vector, payload={"repo_id": repo_id, **asdict(chunk)})
+            for chunk, vector in zip(chunks, vectors, strict=True)
+        ]
+        for start in range(0, len(points), 256):
+            client.upsert(COLLECTION, points=points[start:start + 256])
+
+
+def search(repo_id: str, vector: list[float], limit: int) -> list[dict]:
+    with lock:
+        if not _client().collection_exists(COLLECTION):
+            return []
+        result = _client().query_points(
+            COLLECTION, query=vector, query_filter=_repo_filter(repo_id), limit=limit, with_payload=True
+        )
+    return [{**point.payload, "score": point.score} for point in result.points]
