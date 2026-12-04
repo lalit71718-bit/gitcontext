@@ -11,7 +11,7 @@ A React app where a user logs in, connects GitHub, indexes a repository and asks
 |---|---|---|
 | `pages` | What does a whole screen show? | `Dashboard.jsx` |
 | `components` | What is a reusable piece of a screen? | `RepositoryCard.jsx` |
-| `layouts` | What frame surrounds the pages? | `DashboardLayout.jsx` (navbar) |
+| `layouts` | What frame surrounds the pages? | `DashboardLayout.jsx` (sidebar) |
 | `hooks` | What data and logic does a screen need? | `useRepositories.js` |
 | `services` | Which backend address do we call? | `repository.service.js` |
 | `context` | What must the whole app know? | `AuthContext.jsx` (current user) |
@@ -29,13 +29,24 @@ A React app where a user logs in, connects GitHub, indexes a repository and asks
 
 | Idea | Plain meaning | Where to look |
 |---|---|---|
-| Component | A function that returns what to show | `Navbar.jsx` |
+| Component | A function that returns what to show | `Sidebar.jsx` |
 | Props | Values a parent gives a child | `RepositoryCard` receives `repository` |
 | State (`useState`) | Data that redraws the screen when it changes | the name field in `Profile.jsx` |
 | Effect (`useEffect`) | Work done after drawing, such as loading data | `Chat.jsx` |
 | Custom hook | Reusable logic that uses other hooks | `useChat.js` |
-| Context | Shares a value without passing it through every level | `AuthContext.jsx` |
+| Context | Shares a value without passing it through every level | `AuthContext.jsx`, `WorkspaceContext.jsx` |
 | Route | An address linked to a page | `App.jsx` |
+
+## Code analysis
+`pages/Analysis.jsx` shows what the analyzer found: files, functions, imports and calls.
+`utils/graph.js` turns the graph into the lists on that page.
+
+## Code Map
+`utils/map.js` decides which boxes and lines to show, `utils/layout.js` places them, and
+`components/map` draws the diagram and the source panel. Run `npm test` for the map logic.
+
+The area buttons (Frontend, Backend, …) come from `step8_graph/stack.py` in the AI service,
+which reads manifests and imports. Only the "Explain" buttons use the AI.
 
 ## Three flows
 
@@ -56,6 +67,9 @@ A React app where a user logs in, connects GitHub, indexes a repository and asks
     ChatWindow -> useChat.ask -> chat.service -> backend -> AI service -> Gemini or Claude
     answer and sources come back the same way
 
+The backend adds the last 6 messages, and recent GitHub activity for history questions.
+"Review code for bugs" follows the same path to `/review`, which checks files in batches.
+
 ## Interview questions and short answers
 
 **Why a service layer?** Addresses live in one place, so a backend change means one edit.
@@ -72,7 +86,7 @@ A React app where a user logs in, connects GitHub, indexes a repository and asks
 
 ## Practise
 1. Add the file count to the repository page.
-2. Add a "Copy" button to code blocks.
+2. Add one more background color in `theme.js`.
 3. Show the date under each chat message.
 
 ## Run it

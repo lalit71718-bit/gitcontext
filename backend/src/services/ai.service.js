@@ -64,8 +64,20 @@ async function aiRequest(method, path, body, timeout = MINUTE) {
 export const indexFiles = (repositoryId, files) =>
   aiRequest("POST", "/index/files", { repo_id: repositoryId, files }, 30 * MINUTE);
 
-export const askQuestion = (repositoryId, question) =>
-  aiRequest("POST", "/ask", { repo_id: repositoryId, question }, 5 * MINUTE);
+export const askQuestion = (repositoryId, question, { history = [], activity = "" } = {}) =>
+  aiRequest("POST", "/ask", { repo_id: repositoryId, question, history, activity }, 5 * MINUTE);
+
+// A review makes several model calls, so it gets more time
+export const reviewCode = (repositoryId) => aiRequest("POST", "/review", { repo_id: repositoryId }, 20 * MINUTE);
+
+export const getGraph = (repositoryId) =>
+  aiRequest("GET", `/repositories/${encodeURIComponent(repositoryId)}/graph`);
+
+export const getStack = (repositoryId) =>
+  aiRequest("GET", `/repositories/${encodeURIComponent(repositoryId)}/stack`);
+
+export const explainArea = (repositoryId, area, technology = "") =>
+  aiRequest("POST", "/explain", { repo_id: repositoryId, area, technology }, 5 * MINUTE);
 
 export const deleteIndex = (repositoryId) =>
   aiRequest("DELETE", `/repositories/${encodeURIComponent(repositoryId)}`);

@@ -3,8 +3,11 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import AuthLayout from "./layouts/AuthLayout.jsx";
 import DashboardLayout from "./layouts/DashboardLayout.jsx";
+import Analysis from "./pages/Analysis.jsx";
 import Chat from "./pages/Chat.jsx";
+import CodeMap from "./pages/CodeMap.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
+import Home from "./pages/Home.jsx";
 import Login from "./pages/Login.jsx";
 import OAuthCallback from "./pages/OAuthCallback.jsx";
 import Profile from "./pages/Profile.jsx";
@@ -21,9 +24,12 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/repositories" element={<Dashboard />} />
+          <Route path="/analysis" element={<Analysis />} />
+          <Route path="/map" element={<CodeMap />} />
           <Route path="/repositories/:id" element={<Repository />} />
-          <Route path="/chat" element={<Chat />} />
+          <Route path="/chat" element={<Navigate to="/" replace />} />
           <Route path="/chat/:conversationId" element={<Chat />} />
           <Route path="/profile" element={<Profile />} />
         </Route>

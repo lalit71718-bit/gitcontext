@@ -1,7 +1,7 @@
 import { db } from "../config/db.js";
 import { ApiError } from "../utils/apiError.js";
 import { enqueueIndexing } from "../queues/indexing.queue.js";
-import { deleteIndex } from "./ai.service.js";
+import { deleteIndex, getGraph, explainArea, getStack as getStackFromIndex } from "./ai.service.js";
 import { getToken, githubRequest, repoPath } from "./github.service.js";
 
 // Every lookup includes userId, so users can only reach their own repositories
@@ -55,6 +55,21 @@ export async function queueRepository(id) {
   return repository;
 }
 
+export async function getAnalysis(userId, id) {
+  await getRepository(userId, id); // only the owner may see the graph
+  return getGraph(id);
+}
+
+export async function getStack(userId, id) {
+  await getRepository(userId, id);
+  return getStackFromIndex(id);
+}
+
+export async function explain(userId, id, { area, technology }) {
+  await getRepository(userId, id);
+  return explainArea(id, area, technology);
+}
+
 export async function listFiles(userId, id) {
   await getRepository(userId, id);
   return db.repositoryFile.findMany({
@@ -75,9 +90,9 @@ const decodeContent = (file) => {
   return { path: file.path, size: file.size, content: Buffer.from(file.content, "base64").toString("utf8") };
 };
 
-export async function getFileContent(userId, id, path) {
+export async function getFileContent(userId, id, path, ref) {
   const encoded = path.split("/").map(encodeURIComponent).join("/");
-  return decodeContent(await fromGithub(userId, id, `/contents/${encoded}`));
+  return decodeContent(await fromGithub(userId, id, `/contents/${encoded}`, ref && { ref }));
 }
 
 export async function getReadme(userId, id) {

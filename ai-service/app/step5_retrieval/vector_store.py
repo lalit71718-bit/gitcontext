@@ -56,6 +56,34 @@ def replace_repository(repo_id: str, chunks: list[Chunk], vectors: list[list[flo
             client.upsert(COLLECTION, points=points[start:start + 256])
 
 
+def list_paths(repo_id: str) -> list[str]:
+    """The names of all indexed files in a repository."""
+    paths, offset = set(), None
+    with lock:
+        while True:
+            points, offset = _client().scroll(
+                COLLECTION, scroll_filter=_repo_filter(repo_id), limit=1000, offset=offset, with_payload=["path"]
+            )
+            paths.update(point.payload["path"] for point in points)
+            if offset is None:
+                return sorted(paths)
+
+
+def list_chunks(repo_id: str) -> list[dict]:
+    """Every stored piece of a repository."""
+    chunks, offset = [], None
+    with lock:
+        if not _client().collection_exists(COLLECTION):
+            return []
+        while True:
+            points, offset = _client().scroll(
+                COLLECTION, scroll_filter=_repo_filter(repo_id), limit=500, offset=offset, with_payload=True
+            )
+            chunks.extend(point.payload for point in points)
+            if offset is None:
+                return chunks
+
+
 def search(repo_id: str, vector: list[float], limit: int) -> list[dict]:
     with lock:
         if not _client().collection_exists(COLLECTION):

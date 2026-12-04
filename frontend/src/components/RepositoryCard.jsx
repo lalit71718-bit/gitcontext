@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 // Shows one repository. The page above decides what the buttons do.
-export default function RepositoryCard({ repository, onIndex, onDelete, onChat }) {
+export default function RepositoryCard({ repository, onIndex, onDelete, onChat, onReview }) {
   const busy = ["QUEUED", "INDEXING"].includes(repository.status);
 
   return (
@@ -15,6 +15,7 @@ export default function RepositoryCard({ repository, onIndex, onDelete, onChat }
       <div className="row">
         <button onClick={onIndex} disabled={busy}>{repository.lastIndexedAt ? "Re-index" : "Index"}</button>
         <button onClick={onChat} disabled={!repository.lastIndexedAt}>Ask questions</button>
+        <button className="secondary" onClick={onReview} disabled={!repository.lastIndexedAt}>Review code</button>
         <button className="danger" onClick={onDelete} disabled={busy}>Remove</button>
       </div>
     </article>

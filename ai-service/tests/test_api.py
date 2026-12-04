@@ -3,7 +3,9 @@ import unittest
 from dataclasses import replace
 from unittest.mock import patch
 
+import httpx
 from fastapi.testclient import TestClient
+from qdrant_client.http.exceptions import UnexpectedResponse
 
 from app.config import settings
 from app.main import app
@@ -35,6 +37,13 @@ class ApiTests(unittest.TestCase):
     def test_folder_indexing_is_off_without_a_root(self):
         response = self.client.post("/index/folder", json={"repo_id": "demo", "folder": "."}, headers=self.headers)
         self.assertEqual(response.status_code, 403)
+
+    def test_vector_database_errors_are_readable(self):
+        error = UnexpectedResponse(403, "Forbidden", b"", httpx.Headers())
+        with patch.object(routes, "answer_question", side_effect=error):
+            response = self.client.post("/ask", json=BODY, headers=self.headers)
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("QDRANT_API_KEY", response.json()["detail"])
 
     def test_model_errors_become_http_errors(self):
         with patch.object(routes, "answer_question", side_effect=LLMError(503, "Claude is not configured")):

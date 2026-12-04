@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ThemePicker from "../components/ThemePicker.jsx";
 import { useAuth } from "../hooks/useAuth.js";
 import * as githubService from "../services/github.service.js";
 import * as userService from "../services/user.service.js";
@@ -52,6 +53,7 @@ export default function Profile() {
         <button>Save name</button>
       </form>
 
+      <section className="card"><ThemePicker /></section>
     </div>
   );
 }

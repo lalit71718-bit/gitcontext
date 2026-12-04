@@ -43,7 +43,11 @@ function fakeDatabase(repository) {
   const tables = {
     conversation: { findFirst: async () => ({ id: "c1", repositoryId: "r1" }), update: async () => ({}) },
     repository: { findFirst: async () => repository, delete: async () => removed.push(repository.id) },
-    message: { create: async ({ data }) => (saved.push(data), data) },
+    message: {
+      create: async ({ data }) => (saved.push(data), data),
+      // newest first, as the real query asks
+      findMany: async () => [{ role: "ASSISTANT", content: "In auth.js" }, { role: "USER", content: "Where is login?" }],
+    },
     $transaction: async (steps) => Promise.all(steps),
   };
   for (const [name, value] of Object.entries(tables)) Object.defineProperty(db, name, { value, configurable: true });
@@ -78,6 +82,24 @@ test("nothing is saved when the AI service fails", async () => {
   assert.equal(saved.length, 0);
 });
 
+test("earlier messages are sent in order with a follow-up", async () => {
+  fakeDatabase({ id: "r1", lastIndexedAt: new Date() });
+  reply = { status: 200, body: { answer: "More detail", sources: [] } };
+  await chat.sendMessage("u1", "c1", "Explain it more");
+  const sent = JSON.parse(calls.at(-1).body);
+  assert.deepEqual(sent.history.map((message) => message.role), ["USER", "ASSISTANT"]);
+  assert.equal(sent.activity, "");
+});
+
+test("a review is saved as a question and an answer", async () => {
+  const { saved } = fakeDatabase({ id: "r1", lastIndexedAt: new Date() });
+  reply = { status: 200, body: { report: "# Code review", reviewed: 1, total: 1 } };
+  const result = await chat.reviewConversation("u1", "c1");
+  assert.equal(calls.at(-1).url, "/review");
+  assert.equal(result.answer.content, "# Code review");
+  assert.equal(saved.length, 2);
+});
+
 test("questions need an indexed repository", async () => {
   fakeDatabase({ id: "r1", lastIndexedAt: null });
   await assert.rejects(chat.sendMessage("u1", "c1", "hi"), { status: 409 });
@@ -91,6 +113,20 @@ test("a repository is kept if its index cannot be removed", async () => {
   reply = { status: 204 };
   await repositories.deleteRepository("u1", "r1");
   assert.deepEqual(removed, ["r1"]);
+});
+
+test("a user cannot read the analysis of someone else's repository", async () => {
+  fakeDatabase(null); // the lookup by user finds nothing
+  const before = calls.length;
+  await assert.rejects(repositories.getAnalysis("intruder", "r1"), { status: 404 });
+  assert.equal(calls.length, before);
+});
+
+test("the analysis comes from the AI service", async () => {
+  fakeDatabase({ id: "r1" });
+  reply = { status: 200, body: { built: false } };
+  assert.deepEqual(await repositories.getAnalysis("u1", "r1"), { built: false });
+  assert.equal(calls.at(-1).url, "/repositories/r1/graph");
 });
 
 test("file contents are fetched and binary files skipped", async () => {

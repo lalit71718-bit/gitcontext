@@ -3,13 +3,20 @@
 An AI developer copilot that answers questions about a code repository and cites the files and lines it used.
 It uses RAG (Retrieval-Augmented Generation): find the relevant code first, then let a language model explain it.
 
-This is a learning project and is not deployed yet.
+Live app: https://gitcontext-livid.vercel.app (free hosting, so the first request after a pause can take a minute).
+
+This is a learning project.
 
 ## Features
 
 - Login with GitHub or Google
 - Connect GitHub and index a repository
 - Ask questions about the code and get answers with sources
+- Review the indexed code for bugs (AI suggestions that you should check)
+- **Code Analysis:** files, functions, imports and calls found by reading the code
+- **Code Map:** an interactive diagram with drill-down, linked to the source in both directions
+- **Tech stack by area:** frontend, backend, database, AI, DevOps and testing, with optional AI explanations
+- Chat-style layout with selectable background colours
 - Ask about bugs and get a suggested fix (not applied or tested automatically)
 - Common secret files, such as `.env` and private keys, are left out of the index
 
@@ -82,6 +89,7 @@ The files in `practice-repos` contain bugs **on purpose**. Do not reuse that cod
 
     cd backend; npm test
     cd ai-service; .\.venv\Scripts\python -m pytest
+    cd frontend; npm test
 
 ## Deployment
 

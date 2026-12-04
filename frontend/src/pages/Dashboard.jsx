@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import RepositoryCard from "../components/RepositoryCard.jsx";
+import { useWorkspace } from "../context/WorkspaceContext.jsx";
 import { useAuth } from "../hooks/useAuth.js";
-import { useRepositories } from "../hooks/useRepositories.js";
 import { createConversation } from "../services/chat.service.js";
 import { listGithubRepositories } from "../services/github.service.js";
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { repositories, loading, error, add, index, remove } = useRepositories();
+  const { repositories: list, reloadConversations } = useWorkspace();
+  const { repositories, loading, error, add, index, remove } = list;
   const [available, setAvailable] = useState(null); // repositories found on GitHub
   const [page, setPage] = useState(1);
   const [problem, setProblem] = useState("");
@@ -24,10 +25,12 @@ export default function Dashboard() {
     }
   }
 
-  async function chatAbout(repository) {
+  async function chatAbout(repository, review = false) {
     try {
-      const conversation = await createConversation(repository.id, repository.fullName);
-      navigate(`/chat/${conversation.id}`);
+      const title = review ? `Review: ${repository.fullName}` : repository.fullName;
+      const conversation = await createConversation(repository.id, title.slice(0, 120));
+      await reloadConversations();
+      navigate(`/chat/${conversation.id}`, { state: review ? { review: true } : null });
     } catch (failure) {
       setProblem(failure.message);
     }
@@ -50,6 +53,7 @@ export default function Dashboard() {
           repository={repository}
           onIndex={() => index(repository.id)}
           onChat={() => chatAbout(repository)}
+          onReview={() => chatAbout(repository, true)}
           onDelete={() => window.confirm(`Remove ${repository.fullName} and its chats from GitContext?`) && remove(repository.id)}
         />
       ))}

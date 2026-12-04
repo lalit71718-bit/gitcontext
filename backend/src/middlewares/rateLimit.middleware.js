@@ -10,4 +10,6 @@ const limiter = (limit) =>
   });
 
 export const apiLimiter = limiter(300);
+export const reviewLimiter = limiter(5); // each review uses several model calls
+export const explainLimiter = limiter(20);
 export const authLimiter = limiter(20); // slows down password guessing

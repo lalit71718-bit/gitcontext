@@ -21,6 +21,12 @@ export const fileQuerySchema = z.object({
     .min(1)
     .max(1000)
     .refine((value) => value.split("/").every((part) => part && part !== "." && part !== ".."), "Invalid file path"),
+  ref: z.string().regex(/^[a-f0-9]{40}$/i).optional(), // a commit, to read the indexed version
+});
+
+export const explainSchema = z.object({
+  area: z.enum(["frontend", "backend", "database", "ai", "devops", "testing"]),
+  technology: z.string().max(100).default(""),
 });
 
 export const commitParamSchema = idParamSchema.extend({ sha: z.string().regex(/^[a-f0-9]{7,40}$/i) });

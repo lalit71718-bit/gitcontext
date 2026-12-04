@@ -24,8 +24,8 @@ are no automatic retries, and a restart interrupts the job (start indexing again
 | Auth | `POST /auth/oauth/{github,google}/start`, `/auth/oauth/{github,google}/finish`, `/auth/refresh`, `/auth/logout` |
 | User | `GET, PATCH /users/me` |
 | GitHub | `GET /github/auth-url`, `POST, DELETE /github/connect`, `GET /github/repositories`, `POST /github/webhook` |
-| Repositories | `GET, POST /repositories`, `GET, DELETE /repositories/:id`, `POST /repositories/:id/index`, `GET /repositories/:id/{files,content,readme,commits,pulls}`, `GET /repositories/:id/commits/:sha`, `GET /repositories/:id/pulls/:number` |
-| Chat | `GET, POST /conversations`, `GET, DELETE /conversations/:id`, `POST /conversations/:id/messages` |
+| Repositories | `GET, POST /repositories`, `GET, DELETE /repositories/:id`, `POST /repositories/:id/index`, `GET /repositories/:id/{analysis,stack,files,content,readme,commits,pulls}`, `POST /repositories/:id/explain`, `GET /repositories/:id/commits/:sha`, `GET /repositories/:id/pulls/:number` |
+| Chat | `GET, POST /conversations`, `GET, DELETE /conversations/:id`, `POST /conversations/:id/messages`, `/conversations/:id/review` |
 
 Protected endpoints need the header `Authorization: Bearer <accessToken>`.
 
@@ -42,7 +42,12 @@ Users log in with GitHub or Google only. For Google, create an OAuth client of t
 "Web application" with the redirect URI `http://localhost:5173/auth/google/callback`,
 then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`.
 
-## Not built yet
+## Chat features
 
-Conversation memory: each question is answered on its own, without earlier messages.
+- Memory: the last 6 messages of a chat are sent with each new question.
+- History questions (about commits, pull requests or changes) also get recent activity from GitHub.
+- Review: checks the indexed code files for bugs, in batches.
+
+## Notes
+
 The `models` folder is empty because `prisma/schema.prisma` defines the models.

@@ -1,51 +1,52 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ChatWindow from "../components/ChatWindow.jsx";
+import { useWorkspace } from "../context/WorkspaceContext.jsx";
 import { useChat } from "../hooks/useChat.js";
-import * as chatService from "../services/chat.service.js";
 
 export default function Chat() {
   const { conversationId } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
-  const [conversations, setConversations] = useState([]);
-  const [listError, setListError] = useState("");
-  const { conversation, pending, error, ask } = useChat(conversationId);
+  const { reloadConversations } = useWorkspace();
+  const { conversation, pending, error, ask, review } = useChat(conversationId);
+  const [failed, setFailed] = useState({ id: null, text: "" });
+  const sent = useRef(null); // stops the first question from being sent twice
 
-  useEffect(() => {
-    chatService.listConversations().then(setConversations).catch((problem) => setListError(problem.message));
-  }, [conversationId]);
-
-  async function remove(id) {
-    if (!window.confirm("Delete this conversation?")) return;
-    try {
-      await chatService.deleteConversation(id);
-      setConversations((list) => list.filter((item) => item.id !== id));
-      if (id === conversationId) navigate("/chat");
-    } catch (problem) {
-      setListError(problem.message);
-    }
+  async function send(question) {
+    const ok = await ask(question);
+    if (ok) reloadConversations(); // the newest chat moves to the top
+    return ok;
   }
 
-  return (
-    <div className="chat-layout">
-      <aside className="card stack">
-        <strong>Conversations</strong>
-        {listError && <p className="error">{listError}</p>}
-        {conversations.length === 0 && <p className="muted">Start one from the <Link to="/">repository list</Link>.</p>}
-        {conversations.map((item) => (
-          <div className="row" key={item.id}>
-            <Link to={`/chat/${item.id}`} className={item.id === conversationId ? "current" : ""}>{item.title}</Link>
-            <span className="spacer" />
-            <button className="link" onClick={() => remove(item.id)} aria-label="Delete conversation">✕</button>
-          </div>
-        ))}
-      </aside>
+  async function startReview() {
+    if (await review()) reloadConversations();
+  }
 
-      {conversation ? (
-        <ChatWindow key={conversation.id} messages={conversation.messages} pending={pending} error={error} onAsk={ask} />
-      ) : (
-        <p className={error ? "error" : "muted"}>{error || (conversationId ? "Loading…" : "Choose a conversation.")}</p>
-      )}
-    </div>
+  // Sends the question or review chosen on another screen
+  useEffect(() => {
+    const { question, review: wantsReview } = location.state || {};
+    if ((!question && !wantsReview) || conversation?.id !== conversationId || sent.current === conversationId) return;
+    sent.current = conversationId;
+    navigate(location.pathname, { replace: true, state: null }); // a reload must not ask again
+    if (conversation.messages.length > 0) return;
+    if (wantsReview) startReview();
+    else {
+      send(question).then((ok) => !ok && setFailed({ id: conversationId, text: question }));
+    }
+  }, [conversation, conversationId, location.state]);
+
+  if (!conversation) return <p className={error ? "error" : "muted"}>{error || "Loading…"}</p>;
+
+  return (
+    <ChatWindow
+      key={conversation.id}
+      messages={conversation.messages}
+      pending={pending}
+      error={error}
+      draft={failed.id === conversation.id ? failed.text : ""}
+      onAsk={send}
+      onReview={startReview}
+    />
   );
 }

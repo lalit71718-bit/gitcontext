@@ -18,6 +18,10 @@ export async function sendMessage(request, response) {
   sendSuccess(response, await chatService.sendMessage(request.user.id, params.id, body.content), 201);
 }
 
+export async function review(request, response) {
+  sendSuccess(response, await chatService.reviewConversation(request.user.id, request.valid.params.id), 201);
+}
+
 export async function remove(request, response) {
   await chatService.deleteConversation(request.user.id, request.valid.params.id);
   response.status(204).end();

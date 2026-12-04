@@ -22,13 +22,26 @@ export async function startIndexing(request, response) {
   sendSuccess(response, await repositoryService.startIndexing(request.user.id, request.valid.params.id), 202);
 }
 
+export async function getAnalysis(request, response) {
+  sendSuccess(response, await repositoryService.getAnalysis(request.user.id, request.valid.params.id));
+}
+
+export async function getStack(request, response) {
+  sendSuccess(response, await repositoryService.getStack(request.user.id, request.valid.params.id));
+}
+
+export async function explain(request, response) {
+  const { params, body } = request.valid;
+  sendSuccess(response, await repositoryService.explain(request.user.id, params.id, body));
+}
+
 export async function listFiles(request, response) {
   sendSuccess(response, await repositoryService.listFiles(request.user.id, request.valid.params.id));
 }
 
 export async function getFileContent(request, response) {
   const { params, query } = request.valid;
-  sendSuccess(response, await repositoryService.getFileContent(request.user.id, params.id, query.path));
+  sendSuccess(response, await repositoryService.getFileContent(request.user.id, params.id, query.path, query.ref));
 }
 
 export async function getReadme(request, response) {

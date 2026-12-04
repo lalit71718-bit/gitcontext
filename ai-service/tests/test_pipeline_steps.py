@@ -6,6 +6,7 @@ from pathlib import Path
 from app.step1_ingestion.repo_loader import is_indexable, load_repository, resolve_folder
 from app.step2_parsing.code_parser import find_symbols
 from app.step3_chunking.code_chunker import MAX_CHARS, chunk_file
+from app.step6_rag.prompt import MAX_LISTED_FILES, build_overview
 
 
 class IngestionTests(unittest.TestCase):
@@ -48,6 +49,19 @@ class ParsingAndChunkingTests(unittest.TestCase):
 
     def test_empty_files_give_no_chunks(self):
         self.assertEqual(chunk_file("empty.py", "\n\n"), [])
+
+
+class OverviewTests(unittest.TestCase):
+    def test_files_are_counted_by_language(self):
+        overview = build_overview(["src/a.jsx", "src/b.jsx", "main.py", "LICENSE"])
+        self.assertIn("Indexed files: 4", overview)
+        self.assertIn("JavaScript (JSX): 2", overview)
+        self.assertIn("Python: 1", overview)
+        self.assertIn("Other: 1", overview)
+
+    def test_long_file_lists_are_shortened(self):
+        overview = build_overview([f"f{n}.py" for n in range(MAX_LISTED_FILES + 5)])
+        self.assertIn("and 5 more files", overview)
 
 
 if __name__ == "__main__":

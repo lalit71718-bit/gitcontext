@@ -6,6 +6,7 @@ from pathlib import Path
 IGNORED_FOLDERS = {"node_modules", ".git", "dist", "build", "coverage", ".next", "__pycache__", ".venv", "venv", "vendor"}
 SECRET_FILE = re.compile(r"(^\.env($|\.(?!example$))|\.(pem|key|p12|pfx)$|^id_(rsa|ed25519)$)", re.IGNORECASE)
 SUPPORTED = re.compile(r"\.(js|jsx|ts|tsx|mjs|cjs|py|java|go|rb|php|rs|c|h|cpp|cs|json|md|yml|yaml|sql|prisma|html|css)$", re.IGNORECASE)
+SPECIAL = re.compile(r"^(Dockerfile(\..+)?|requirements[\w.-]*\.txt|pom\.xml)$", re.IGNORECASE)
 MAX_BYTES = 500 * 1024
 MAX_FILES = 2000
 
@@ -16,7 +17,7 @@ def is_indexable(path: str, size: int = 0) -> bool:
         return False
     if SECRET_FILE.search(name) or name == "package-lock.json":
         return False
-    return bool(SUPPORTED.search(name)) and size <= MAX_BYTES
+    return bool(SUPPORTED.search(name) or SPECIAL.search(name)) and size <= MAX_BYTES
 
 
 def resolve_folder(folder: str, root: str) -> Path:
