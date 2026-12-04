@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from app.step3_chunking.code_chunker import Chunk
 from app.step5_retrieval import retriever, vector_store
 from app.step5_retrieval.rebuild import source_files
 from app.step6_rag.explain import build_prompt
@@ -68,6 +69,16 @@ class GraphRecoveryTests(unittest.TestCase):
             self.assertEqual(graph["stats"]["functions"], 1)
             with patch.object(vector_store, "list_chunks", return_value=[]):
                 self.assertIsNone(retriever.code_graph("never-indexed"))
+
+
+class ReuseTests(unittest.TestCase):
+    def test_only_changed_pieces_are_calculated(self):
+        old = Chunk("a.js", 1, 1, "", "same")
+        new = Chunk("b.js", 1, 1, "", "changed")
+        with patch.object(vector_store, "stored_vectors", return_value={("a.js", "", "same"): [1.0]}):
+            with patch.object(retriever, "embed_documents", return_value=[[2.0]]) as embed:
+                self.assertEqual(retriever.embed_chunks("demo", [old, new]), [[1.0], [2.0]])
+        embed.assert_called_once_with(["b.js \nchanged"])
 
 
 if __name__ == "__main__":

@@ -30,6 +30,8 @@ class Settings:
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")
     # Smaller batches use less memory while indexing, but are a little slower
     embedding_batch_size: int = int(os.getenv("EMBEDDING_BATCH_SIZE", "32"))
+    # 0 lets the library use every processor it sees. Shared free servers need 1.
+    embedding_threads: int = int(os.getenv("EMBEDDING_THREADS", "0"))
     llm_provider: str = os.getenv("LLM_PROVIDER", "gemini").lower()
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")

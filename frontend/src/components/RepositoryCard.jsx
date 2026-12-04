@@ -12,6 +12,11 @@ export default function RepositoryCard({ repository, onIndex, onDelete, onChat, 
       </div>
       <p className="muted">{repository.description || "No description"}</p>
       {repository.lastError && <p className="error">{repository.lastError}</p>}
+      {busy && (
+        <p className="muted small">
+          Indexing can take several minutes, especially the first time on free hosting. This page updates by itself.
+        </p>
+      )}
       <div className="row">
         <button onClick={onIndex} disabled={busy}>{repository.lastIndexedAt ? "Re-index" : "Index"}</button>
         <button onClick={onChat} disabled={!repository.lastIndexedAt}>Ask questions</button>

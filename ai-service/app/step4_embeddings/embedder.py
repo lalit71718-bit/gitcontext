@@ -9,7 +9,11 @@ from app.config import BASE_DIR, settings
 @lru_cache(maxsize=1)
 def _model() -> TextEmbedding:
     # The model is downloaded the first time it is used
-    return TextEmbedding(model_name=settings.embedding_model, cache_dir=str(BASE_DIR / "data" / "models"))
+    return TextEmbedding(
+        model_name=settings.embedding_model,
+        cache_dir=str(BASE_DIR / "data" / "models"),
+        threads=settings.embedding_threads or None,
+    )
 
 
 def embed_documents(texts: list[str]) -> list[list[float]]:

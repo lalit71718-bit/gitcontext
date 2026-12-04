@@ -23,7 +23,7 @@ def qdrant_failed(request: Request, error: Exception):
 
 
 @app.get("/health")
-def health():
+async def health():  # answered even while every worker thread is busy indexing
     return {"success": True, "message": "AI service is running"}
 
 

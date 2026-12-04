@@ -37,6 +37,26 @@ def delete_repository(repo_id: str) -> None:
             _client().delete(COLLECTION, points_selector=models.FilterSelector(filter=_repo_filter(repo_id)))
 
 
+def stored_vectors(repo_id: str) -> dict[tuple[str, str, str], list[float]]:
+    """Vectors already saved for a repository, so unchanged pieces are not calculated again."""
+    found, offset = {}, None
+    with lock:
+        if not _client().collection_exists(COLLECTION):
+            return found
+        while True:
+            points, offset = _client().scroll(
+                COLLECTION, scroll_filter=_repo_filter(repo_id), limit=256, offset=offset,
+                with_payload=True, with_vectors=True,
+            )
+            for point in points:
+                payload = point.payload
+                # A vector from another embedding model cannot be mixed with new ones
+                if payload.get("model") == settings.embedding_model:
+                    found[(payload["path"], payload["symbol"], payload["text"])] = point.vector
+            if offset is None:
+                return found
+
+
 def replace_repository(repo_id: str, chunks: list[Chunk], vectors: list[list[float]]) -> None:
     with lock:
         client = _client()
@@ -49,7 +69,7 @@ def replace_repository(repo_id: str, chunks: list[Chunk], vectors: list[list[flo
                 client.create_payload_index(COLLECTION, "repo_id", field_schema=models.PayloadSchemaType.KEYWORD)
         client.delete(COLLECTION, points_selector=models.FilterSelector(filter=_repo_filter(repo_id)))
         points = [
-            models.PointStruct(id=str(uuid.uuid4()), vector=vector, payload={"repo_id": repo_id, **asdict(chunk)})
+            models.PointStruct(id=str(uuid.uuid4()), vector=vector, payload={"repo_id": repo_id, "model": settings.embedding_model, **asdict(chunk)})
             for chunk, vector in zip(chunks, vectors, strict=True)
         ]
         for start in range(0, len(points), 256):

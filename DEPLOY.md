@@ -64,6 +64,8 @@ Put the ids and secrets into the Render backend.
   Large repositories may still be too much.
 - The free Render database **expires 30 days after it is created**. Upgrade it or move the data before then.
 - Only one free Render database is allowed per workspace.
+- The free server has very little processor power. The first indexing of a few hundred pieces of code can take
+  several minutes. Indexing again is much faster, because unchanged pieces are reused.
 - Indexing runs inside the backend (`INDEXING_MODE=inline`). A restart interrupts it, and you index again.
 - On Gemini's free tier, Google may use the content you send to improve its products.
 
