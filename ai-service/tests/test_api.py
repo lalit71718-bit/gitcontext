@@ -5,10 +5,10 @@ from unittest.mock import patch
 
 import httpx
 from fastapi.testclient import TestClient
-from qdrant_client.http.exceptions import UnexpectedResponse
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
 from app.config import settings
-from app.main import app
+from app.main import app, describe_qdrant_error
 from app.step6_rag.llm import LLMError
 from app.step7_api import routes
 
@@ -44,6 +44,14 @@ class ApiTests(unittest.TestCase):
             response = self.client.post("/ask", json=BODY, headers=self.headers)
         self.assertEqual(response.status_code, 503)
         self.assertIn("QDRANT_API_KEY", response.json()["detail"])
+
+    def test_vector_database_problems_are_named(self):
+        missing = UnexpectedResponse(404, "Not Found", b"", httpx.Headers())
+        self.assertIn("404", describe_qdrant_error(missing))
+        broken = UnexpectedResponse(400, "Bad Request", b"Index required", httpx.Headers())
+        self.assertIn("Index required", describe_qdrant_error(broken))
+        offline = ResponseHandlingException(httpx.ConnectError("no route"))
+        self.assertIn("ConnectError", describe_qdrant_error(offline))
 
     def test_model_errors_become_http_errors(self):
         with patch.object(routes, "answer_question", side_effect=LLMError(503, "Claude is not configured")):

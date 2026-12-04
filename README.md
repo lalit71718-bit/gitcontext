@@ -20,6 +20,34 @@ This is a learning project.
 - Ask about bugs and get a suggested fix (not applied or tested automatically)
 - Common secret files, such as `.env` and private keys, are left out of the index
 
+## Code Map
+
+An interactive picture of a repository. The boxes and lines come from reading the code with a parser
+(tree-sitter), not from AI. It currently reads JavaScript, JSX and TypeScript.
+
+![Code Map showing the folders and files of a project, with lines for imports and calls](docs/images/code-map.png)
+
+- Boxes are folders, files, classes and functions. Lines show imports and calls.
+- Double-click a box to look inside it, and use the path at the top to go back.
+- A line is drawn only when the code shows the connection, so some calls are missing.
+
+![A selected function in the map with its source code highlighted on the right](docs/images/code-map-source.png)
+
+- Click a box to see its source code, with the function highlighted.
+- It works in both directions: click a line of code to jump to its box.
+- Search finds a file or function by name.
+
+## Tech stack by area
+
+![The Frontend area selected, with its technologies, files and an AI explanation](docs/images/tech-stack-areas.png)
+
+- Buttons for **Frontend, Backend, Database, AI & Data, DevOps and Testing**. Areas with nothing found are greyed out.
+- Technologies are detected from files such as `package.json` and from imports, with the files that use them.
+- The map highlights the files of the chosen area.
+- **Explain** asks the AI for a short description of how a technology is used and why it matters. Check it, as AI can be wrong.
+
+The screenshots show GitContext reading its own frontend code, using a demo login.
+
 ## How it works
 
     React frontend -> Express backend -> FastAPI AI service -> Gemini or Claude
